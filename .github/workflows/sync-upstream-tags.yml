@@ -23,12 +23,16 @@ jobs:
           UPSTREAM_REPO: NETNODEAG/kraftwerk
         run: |
           git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
-
-          git fetch upstream \
-            '+refs/tags/*:refs/tags/*'
-
-          git ls-remote --tags --refs upstream \
-            | awk '{print $2}' \
-            | while read tag; do
-                git push origin "$tag:$tag"
-              done
+      
+          git fetch upstream '+refs/tags/*:refs/tags/*'
+      
+          while read -r tag; do
+            echo "Syncing $tag"
+      
+            git push origin "$tag:$tag" \
+              || echo "::warning::Could not sync $tag"
+          done < <(
+            git ls-remote --tags --refs upstream | awk '{print $2}'
+          )
+      
+          echo "Tag sync completed"
