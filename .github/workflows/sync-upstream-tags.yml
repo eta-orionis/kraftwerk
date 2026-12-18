@@ -1,0 +1,34 @@
+name: Sync upstream tags
+
+on:
+  workflow_dispatch:
+#  schedule:
+#    - cron: "17 */6 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  sync-tags:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out fork
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sync upstream tags
+        env:
+          UPSTREAM_REPO: ORIGINAL_OWNER/ORIGINAL_REPO
+        run: |
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
+
+          git fetch upstream \
+            '+refs/tags/*:refs/tags/*'
+
+          git ls-remote --tags --refs upstream \
+            | awk '{print $2}' \
+            | while read tag; do
+                git push origin "$tag:$tag"
+              done
